@@ -894,55 +894,57 @@ void pico_oled::draw_bmp_vbar(uint8_t fullness, const bitmap empty_bitmap, const
 /// @param y2 screen y coordinate of the bottom-right corner of the rectangle
 void pico_oled::fill_rect(uint8_t blank, uint8_t x1, uint8_t y1, uint8_t x2, uint8_t y2)
 {
-    // Switch coordinates around so that y1 < y2
+    uint8_t tmp;
+
+    // Order the corners so that x1 <= x2 and y1 <= y2
+    if (x1 > x2)
+    {
+        tmp = x1;
+        x1 = x2;
+        x2 = tmp;
+    }
+
     if (y1 > y2)
     {
-        uint8_t tmp;
-        tmp = x1;   // Save x1
-        x1 = x2;    // x2 -> x1
-        x2 = tmp;   // x1 -> x2
+        tmp = y1;
+        y1 = y2;
+        y2 = tmp;
+    }
 
-        tmp = y1;   // Save y1
-        y1 = y2;    // y2 -> y1
-        y2 = tmp;   // y1 -> y2
-    }    
+    // Abort if the rectangle is entirely off screen, otherwise clip it to the screen
+    if (x1 >= oled_width || y1 >= oled_height)
+        return;
+
+    if (x2 >= oled_width)
+        x2 = oled_width - 1;
+
+    if (y2 >= oled_height)
+        y2 = oled_height - 1;
 
     uint8_t start_page = y1 / OLED_PAGE_HEIGHT;
-    uint8_t end_page = y2 / OLED_PAGE_HEIGHT;    
-    uint8_t col_mask, column;
-    int8_t inc;
-
-    // Determine whether to iterate up or down
-    if (x1 <= x2)
-        inc = 1;
-    else
-        inc = -1;
+    uint8_t end_page = y2 / OLED_PAGE_HEIGHT;
+    uint8_t col_mask;
 
     for (uint8_t page = start_page; page <= end_page; page++)
     {
-        //for(uint8_t column = x1; column != x2; (x1 <= x2) ? column++ : column--)
+        col_mask = 0xFF;
 
-        column = x1 + -1*inc;   // Start just ahead of x1 because column gets incremented first
-        do
+        // For the first page, we may not need to fill every pixel
+        if (page == start_page)
+            col_mask &= 0xFF << (y1 - page*OLED_PAGE_HEIGHT);   // Shift zeros into LSBs
+
+        // For the last page, we may not need to fill every pixel
+        if (page == end_page)
+            col_mask &= 0xFF >> (OLED_PAGE_HEIGHT - (1 + y2 - page*OLED_PAGE_HEIGHT));   // Shift zeros into MSBs
+
+        for (uint16_t column = x1; column <= x2; column++)
         {
-            column += inc;
-            col_mask = 0xFF;
-
-            // For the first page, we may not need to fill every pixel
-            if (page == start_page)
-                col_mask &= 0xFF << (y1 - page*OLED_PAGE_HEIGHT);   // Shift zeros into LSBs
-
-            // For the last page, we may not need to fill every pixel
-            if (page == end_page)
-                col_mask &= 0xFF >> (OLED_PAGE_HEIGHT - (1 + y2 - page*OLED_PAGE_HEIGHT));   // Shift zeros into MSBs
-            
             // Modify the screen contents according to the specified mode
             if (blank)
                 screen_buffer[1 + column + page*oled_width] &= ~col_mask;
             else
                 screen_buffer[1 + column + page*oled_width] |= col_mask;
-        }   
-        while (column != x2);
+        }
     }
 }
 
