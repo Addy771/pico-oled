@@ -789,8 +789,8 @@ void pico_oled::draw_fast_vline(uint8_t y1, uint8_t y2, uint8_t x)
     if (y1 >= oled_height  || x >= oled_width)
         return;    
 
-    if (y2 >= oled_width)
-        y2 = oled_width - 1;
+    if (y2 >= oled_height)
+        y2 = oled_height - 1;
 
     uint8_t first_page = y1 / OLED_PAGE_HEIGHT;    
     uint8_t last_page = y2 / OLED_PAGE_HEIGHT;
