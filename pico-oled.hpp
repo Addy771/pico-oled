@@ -56,6 +56,7 @@ class pico_oled
         uint8_t cursor_x;
         uint8_t cursor_y;
         void (pico_oled::*draw_pixel_fn)(uint8_t, uint8_t);
+        void draw_hline_clipped(int16_t x1, int16_t x2, int16_t y);
 
     public:
         pico_oled(OLED_type controller_ic, uint8_t i2c_address, uint8_t screen_width, uint8_t screen_height, uint8_t reset_gpio=64);
@@ -104,6 +105,8 @@ class pico_oled
         void draw_bmp_vbar(uint8_t fullness, const bitmap empty_bitmap, const bitmap full_bitmap, uint8_t x, uint8_t y);
         void fill_rect(uint8_t blank, uint8_t x1, uint8_t y1, uint8_t x2, uint8_t y2);
         void draw_box(uint8_t x1, uint8_t y1, uint8_t x2, uint8_t y2);
+        void draw_circle(int16_t center_x, int16_t center_y, int16_t radius);
+        void fill_circle(int16_t center_x, int16_t center_y, int16_t radius);
         void draw_boxed_text(const char *print_str, uint8_t padding, uint8_t fill_bg, uint8_t x, uint8_t y);
 
         uint8_t pixel_counter;

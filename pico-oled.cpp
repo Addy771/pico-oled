@@ -961,6 +961,110 @@ void pico_oled::draw_box(uint8_t x1, uint8_t y1, uint8_t x2, uint8_t y2)
 }
 
 
+/// @brief Horizontal line that may be partly or fully off screen (clipped to the screen)
+/// @param x1 screen x position of line start (may be negative)
+/// @param x2 screen x position of line end (may be negative)
+/// @param y screen y coordinate of the line (may be negative)
+void pico_oled::draw_hline_clipped(int16_t x1, int16_t x2, int16_t y)
+{
+    if (x1 > x2)
+    {
+        int16_t tmp = x1;
+        x1 = x2;
+        x2 = tmp;
+    }
+
+    if (y < 0 || y >= oled_height || x2 < 0 || x1 >= oled_width)
+        return;
+
+    if (x1 < 0)
+        x1 = 0;
+
+    if (x2 >= oled_width)
+        x2 = oled_width - 1;
+
+    draw_fast_hline((uint8_t) x1, (uint8_t) x2, (uint8_t) y);
+}
+
+
+/// @brief Draw a circle outline (midpoint circle algorithm). Parts off screen are clipped.
+/// @param center_x screen x coordinate of the circle center (may be off screen)
+/// @param center_y screen y coordinate of the circle center (may be off screen)
+/// @param radius circle radius in pixels (0 draws a single pixel)
+void pico_oled::draw_circle(int16_t center_x, int16_t center_y, int16_t radius)
+{
+    if (radius < 0)
+        return;
+
+    int16_t x = radius;
+    int16_t y = 0;
+    int16_t error = 1 - radius;
+
+    while (x >= y)
+    {
+        const int points[8][2] = {
+            { x,  y}, { y,  x}, {-y,  x}, {-x,  y},
+            {-x, -y}, {-y, -x}, { y, -x}, { x, -y},
+        };
+
+        for (uint8_t i = 0; i < 8; i++)
+        {
+            int16_t px = center_x + points[i][0];
+            int16_t py = center_y + points[i][1];
+
+            if (px >= 0 && py >= 0)
+                draw_pixel((uint8_t) px, (uint8_t) py);  // draw_pixel clips the far edges
+        }
+
+        y++;
+        if (error < 0)
+        {
+            error += 2 * y + 1;
+        }
+        else
+        {
+            x--;
+            error += 2 * (y - x) + 1;
+        }
+    }
+}
+
+
+/// @brief Draw a filled circle. Its edge matches draw_circle with the same arguments. Parts off screen are clipped.
+/// @param center_x screen x coordinate of the circle center (may be off screen)
+/// @param center_y screen y coordinate of the circle center (may be off screen)
+/// @param radius circle radius in pixels (0 draws a single pixel)
+void pico_oled::fill_circle(int16_t center_x, int16_t center_y, int16_t radius)
+{
+    if (radius < 0)
+        return;
+
+    int16_t x = radius;
+    int16_t y = 0;
+    int16_t error = 1 - radius;
+
+    while (x >= y)
+    {
+        // Spans between the mirrored outline points
+        draw_hline_clipped(center_x - x, center_x + x, center_y + y);
+        draw_hline_clipped(center_x - x, center_x + x, center_y - y);
+        draw_hline_clipped(center_x - y, center_x + y, center_y + x);
+        draw_hline_clipped(center_x - y, center_x + y, center_y - x);
+
+        y++;
+        if (error < 0)
+        {
+            error += 2 * y + 1;
+        }
+        else
+        {
+            x--;
+            error += 2 * (y - x) + 1;
+        }
+    }
+}
+
+
 // x = r*cos(th)
 // y = r*sin(th)
 // th = atan(y/x)
